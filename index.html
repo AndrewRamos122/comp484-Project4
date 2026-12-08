@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10273e" />
+    <title>CSUN Map Quiz</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="CSUN Map Quiz home">
+          <span class="brand-mark" aria-hidden="true">M</span>
+          <span>MATADOR MAPS</span>
+        </a>
+        <span class="project-label">PROJECT FOUR · JAVASCRIPT</span>
+      </header>
+
+      <section class="quiz-layout" aria-label="CSUN map quiz">
+        <aside class="quiz-panel">
+          <p class="eyebrow">CAMPUS CHALLENGE</p>
+          <h1>CSUN Map Quiz</h1>
+          <p class="intro">
+            Find each campus location. Double-click the spot you think is right.
+          </p>
+
+          <div class="question-card">
+            <div class="question-meta">
+              <span class="eyebrow">CURRENT LOCATION</span>
+              <span id="round-counter" class="round-counter">0 / 5</span>
+            </div>
+            <h2 id="question-title">Ready to play?</h2>
+            <p id="feedback" class="feedback" role="status" aria-live="polite">
+              Select Start quiz. The location question will appear here.
+            </p>
+          </div>
+
+          <div class="score-row" aria-label="Quiz score">
+            <div>
+              <span class="score-number" id="score-number">0</span>
+              <span class="score-caption">correct</span>
+            </div>
+            <span class="score-divider" aria-hidden="true"></span>
+            <div>
+              <span class="score-number" id="answered-number">0</span>
+              <span class="score-caption">answered</span>
+            </div>
+          </div>
+
+          <button id="start-button" class="primary-button" type="button">
+            Start quiz
+          </button>
+
+          <div class="how-to-card">
+            <span class="step-number">01</span>
+            <p>Read the location name.</p>
+            <span class="step-number">02</span>
+            <p>Double-click its spot on the map.</p>
+            <span class="step-number">03</span>
+            <p>See the correct area and your score.</p>
+          </div>
+
+          <p class="setup-note">
+            This is a guided starter. Complete the marked steps in
+            <code>app.js</code> to make the quiz playable.
+          </p>
+        </aside>
+
+        <section
+          class="map-panel"
+          aria-label="Map of California State University, Northridge"
+        >
+          <div class="map-heading">
+            <div>
+              <p class="eyebrow">CALIFORNIA STATE UNIVERSITY, NORTHRIDGE</p>
+              <h2>Explore the campus</h2>
+            </div>
+            <span class="map-legend"
+              ><i aria-hidden="true"></i> CSUN campus</span
+            >
+          </div>
+          <div
+            id="map"
+            class="map-canvas"
+            role="application"
+            aria-label="Google map quiz area"
+          >
+            <div class="map-loading">
+              The map will appear here after you add your Google Maps API key.
+            </div>
+          </div>
+          <div class="map-footer">
+            <span>Double-click to place your answer</span>
+            <span id="map-status">Waiting for Google Maps…</span>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <!-- app.js defines the global callback before the asynchronous Maps script loads. -->
+    <script src="app.js"></script>
+    <script
+      async
+      src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAOVYRIgupAurZup5y1PRh8Ismb1A3lLao&libraries=places&callback=initMap"
+    ></script>
+  </body>
+</html>
