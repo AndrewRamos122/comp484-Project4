@@ -292,3 +292,4 @@ function updateScoreDisplay() {
 
 // Show the initial score before the first round begins.
 updateScoreDisplay();
+
