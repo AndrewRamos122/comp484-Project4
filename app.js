@@ -1,6 +1,8 @@
 const CSUN_CENTER = { lat: 34.2396, lng: -118.5281 };
 const REQUIRED_ROUNDS = 5;
-// Confirm the location names and coordinates .
+
+// These are the five target locations. Adjust a center or radius if you want
+// the accepted area to match a more precise point on the campus map.
 const rounds = [
   {
     name: "Where is the CSUN Bookstore?",
@@ -19,6 +21,8 @@ const rounds = [
   },
   {
     name: "Where is the Armer Screening Room?",
+    // The room is inside Manzanita Hall. This is the building's approximate
+    // center; adjust the point if you want the circle centered on the room.
     center: { lat: 34.23735, lng: -118.53007 },
     radiusMeters: 60,
   },
@@ -30,9 +34,11 @@ const rounds = [
 ];
 
 let map;
-let currentRoundIndex = 0;
+let currentRoundIndex = -1;
 let correctAnswers = 0;
 let answeredCount = 0;
+let gameState = "ready";
+const answerCircles = [];
 
 const startButton = document.querySelector("#start-button");
 const questionTitle = document.querySelector("#question-title");
@@ -75,13 +81,11 @@ function handleMapDoubleClick(event) {
   const guessText = `${guess.lat.toFixed(5)}, ${guess.lng.toFixed(5)}`;
   mapStatus.textContent = `Selected coordinates: ${guessText}`;
 
-  if (rounds.length !== REQUIRED_ROUNDS) {
-    setFeedback(`Map click received at ${guessText}.`, "");
-    return;
-  }
-
   if (gameState === "ready") {
-    setFeedback(`Coordinates: ${guessText}.`, "");
+    setFeedback(
+      `Coordinates: ${guessText}. To record a target, copy these numbers into its center in app.js.`,
+      "",
+    );
     return;
   }
 
@@ -141,6 +145,8 @@ function handleMapDoubleClick(event) {
   }
 }
 
+startButton.addEventListener("click", handleStartButtonClick);
+
 function handleStartButtonClick() {
   if (gameState === "answered") {
     showNextRound();
@@ -153,25 +159,119 @@ function handleStartButtonClick() {
 
 function startQuiz() {
   const problem = getLocationSetupProblem();
-
-  // Stop if any location is missing a valid name, coordinate, or radius.
   if (problem) {
     setFeedback(problem, "is-incorrect");
     return;
   }
 
-  // Reset the quiz for a new game.
   clearAnswerCircles();
   currentRoundIndex = 0;
   correctAnswers = 0;
   answeredCount = 0;
   gameState = "playing";
 
-  // Show the first question and reset the score display.
   startButton.textContent = "Submit a map answer";
   showCurrentQuestion();
   updateScoreDisplay();
   setFeedback("Double-click the map to place your answer.", "");
+}
+
+function getLocationSetupProblem() {
+  if (rounds.length !== REQUIRED_ROUNDS) {
+    return `The quiz needs exactly ${REQUIRED_ROUNDS} location objects. It currently has ${rounds.length}.`;
+  }
+
+  const missingLocation = rounds.find((round) => !isValidRound(round));
+  if (missingLocation) {
+    return `Add a valid center coordinate and radius for ${missingLocation.name || "each location"} in app.js.`;
+  }
+
+  return "";
+}
+
+function isValidRound(round) {
+  return Boolean(
+    round &&
+    typeof round.name === "string" &&
+    round.name.trim() &&
+    round.center &&
+    Number.isFinite(round.center.lat) &&
+    round.center.lat >= -90 &&
+    round.center.lat <= 90 &&
+    Number.isFinite(round.center.lng) &&
+    round.center.lng >= -180 &&
+    round.center.lng <= 180 &&
+    Number.isFinite(round.radiusMeters) &&
+    round.radiusMeters > 0,
+  );
+}
+
+function showCurrentQuestion() {
+  const currentRound = rounds[currentRoundIndex];
+  questionTitle.textContent = currentRound.name;
+  roundCounter.textContent = `${currentRoundIndex + 1} / ${REQUIRED_ROUNDS}`;
+}
+
+function showNextRound() {
+  currentRoundIndex += 1;
+  gameState = "playing";
+  startButton.textContent = "Submit a map answer";
+  showCurrentQuestion();
+  setFeedback("Double-click the map to place your answer.", "");
+}
+
+function finishQuiz(lastAnswerWasCorrect) {
+  gameState = "finished";
+  questionTitle.textContent = "Quiz complete";
+  roundCounter.textContent = `${REQUIRED_ROUNDS} / ${REQUIRED_ROUNDS}`;
+  startButton.textContent = "Play again";
+  const lastAnswerMessage = lastAnswerWasCorrect
+    ? "Your last answer was correct."
+    : "Your last answer was incorrect; the red circle marks the target area.";
+  setFeedback(
+    `${lastAnswerMessage} Final score: ${correctAnswers} out of ${REQUIRED_ROUNDS}.`,
+    lastAnswerWasCorrect ? "is-correct" : "is-incorrect",
+  );
+}
+
+function getDistanceMeters(firstPoint, secondPoint) {
+  const earthRadiusMeters = 6371000;
+  const toRadians = (degrees) => (degrees * Math.PI) / 180;
+  const latitudeDifference = toRadians(secondPoint.lat() - firstPoint.lat());
+  const longitudeDifference = toRadians(secondPoint.lng() - firstPoint.lng());
+  const firstLatitude = toRadians(firstPoint.lat());
+  const secondLatitude = toRadians(secondPoint.lat());
+
+  const haversine =
+    Math.sin(latitudeDifference / 2) ** 2 +
+    Math.cos(firstLatitude) *
+      Math.cos(secondLatitude) *
+      Math.sin(longitudeDifference / 2) ** 2;
+
+  return 2 * earthRadiusMeters * Math.asin(Math.sqrt(haversine));
+}
+
+function drawAnswerArea(round, isCorrect) {
+  const color = isCorrect ? "#20825c" : "#c7474d";
+  const circle = new google.maps.Circle({
+    map,
+    center: round.center,
+    radius: round.radiusMeters,
+    strokeColor: color,
+    strokeOpacity: 0.95,
+    strokeWeight: 2,
+    fillColor: color,
+    fillOpacity: 0.3,
+    clickable: false,
+  });
+
+  // Keep prior answers visible through the final score. A new game clears them.
+  answerCircles.push(circle);
+}
+
+function clearAnswerCircles() {
+  answerCircles.forEach((circle) => circle.setMap(null));
+  answerCircles.length = 0;
 }
 
 function setFeedback(message, resultClass) {
@@ -190,5 +290,5 @@ function updateScoreDisplay() {
   roundCounter.textContent = `${roundToShow} / ${REQUIRED_ROUNDS}`;
 }
 
-// Keep the starter UI in sync when you call updateScoreDisplay() from your flow.
+// Show the initial score before the first round begins.
 updateScoreDisplay();
